@@ -1870,9 +1870,9 @@ function viewToday(root) {
     </div>
 
     <div class="daynav">
-      <button class="daybtn" id="prevDay" ${canBack ? '' : 'disabled'}>‹ اللي فات</button>
+      <button class="daybtn" id="prevDay" ${canBack ? '' : 'disabled'}><span dir="ltr">›</span> اللي فات</button>
       ${!isToday ? `<button class="daybtn accent" id="backToday">رجع لليوم</button>` : ''}
-      <button class="daybtn" id="nextDay" ${canForward ? '' : 'disabled'}>غدا ›</button>
+      <button class="daybtn" id="nextDay" ${canForward ? '' : 'disabled'}>غدا <span dir="ltr">‹</span></button>
     </div>
 
     ${!isToday ? `<p class="dayflag">${vd > t
