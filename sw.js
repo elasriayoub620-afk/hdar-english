@@ -1,7 +1,7 @@
 // Minimal offline shell for the app. The app itself is a single file, so this only
 // needs to keep the shell and the icons, and to never pin an old index.html:
 // navigations go to the network first and fall back to the cache when offline.
-const CACHE = 'hdar-v3';
+const CACHE = 'hdar-v4';
 
 const SHELL = [
   './',
