@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1E5F4E">
+<meta name="theme-color" content="#0d1520">
 <meta name="description" content="تمارين النطق فالإنجليزية — تطبيق شخصي">
 <title>هضر — تدريب الإنجليزية</title>
 <link rel="icon" href="icon-192.png">
@@ -495,7 +495,7 @@ input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-s
   border: 1px solid #e7decf;
 }
 .cell.done { background: var(--accent); border-color: var(--accent); }
-.cell.today { outline: 2px solid var(--gold); outline-offset: 1px; }
+.cell.today { outline: 2px solid #eaf2fb; outline-offset: 1px; }
 .cell.future { opacity: .45; }
 .legend { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .legend .cell { width: 14px; height: 14px; aspect-ratio: auto; }
@@ -592,6 +592,91 @@ a { color: var(--accent); }
   * { animation: none !important; transition: none !important; }
 }
 
+</style>
+<style id="theme-b">
+/* Direction B — ink blue, cool accent, tighter cards, sans throughout */
+:root {
+  --bg: #0d1520; --bg-2: #14202e; --surface: #16212f; --ink: #eaf2fb;
+  --muted: #8ea3ba; --line: #22303f; --accent: #4fd1c5; --accent-2: #4fd1c5;
+  --accent-soft: #0f3038; --warm: #f0836a; --warm-soft: #33201d; --gold: #f0b429;
+  --radius: 12px;
+  --shadow: 0 1px 0 rgba(255,255,255,.04);
+  --font-ar: "Noto Sans Arabic", "SF Arabic", "Segoe UI", system-ui, sans-serif;
+  --font-en: "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+body { background: linear-gradient(180deg, #0f1a26 0%, #0d1520 45%); }
+.view { padding-left: 14px; padding-right: 14px; }
+.screen { gap: 10px; }
+.card { border-color: #1f2b39; box-shadow: none; padding: 16px; }
+.prompt { font-size: 23px; line-height: 1.35; font-weight: 650; letter-spacing: -.015em; }
+.label { color: #7f95ac; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.hint { color: #93a8bf; font-size: 14px; }
+.btn { border-radius: 10px; }
+.btn.primary { background: var(--accent); color: #06231f; font-weight: 700; box-shadow: none; }
+.btn.ghost { background: #14202e; border-color: #22303f; color: var(--ink); }
+.btn.big { padding: 15px; font-size: 16px; }
+.streak { background: #0f3038; color: var(--accent); font-size: 12px; }
+.daybtn { background: #14202e; border-color: #22303f; color: #b9c9da; font-size: 13px; padding: 8px 6px; }
+.daybtn.accent { background: #0f3038; border-color: #1d4a45; color: var(--accent); }
+.tabbar { background: rgba(13,21,32,.95); border-top-color: #1f2b39; }
+.tab { color: #7f95ac; } .tab.active { color: var(--accent); }
+.topbar { background: rgba(13,21,32,.92); }
+.corrected { font-size: 21px; line-height: 1.4; font-weight: 600; }
+.badge { background: #14312f; color: var(--accent); }
+.praise { background: #0f2b32; color: #7fe3d8; }
+.fixline .en-inline { font-family: var(--font-en); }
+.fixline.wrong .en-inline { color: #f0836a; }
+.fixline.right .en-inline { color: #eaf2fb; }
+.why { color: #8ea3ba; }
+.en { font-family: var(--font-en); }
+
+/* ---- B extension: every screen and state ---- */
+.card.error { border-color: #4a2a24; background: #2a1714; }
+.notice { border-color: #1d4a45; background: #0d2630; }
+.notice-sub { color: #9fb6c9; }
+.btn.danger { border-color: #3a2732; }
+.btn.primary:disabled { opacity: .55; }
+.rec { background: var(--accent); }
+.rec-core { background: #06231f; }
+.rec.on { background: var(--warm); }
+textarea, input[type="text"], input[type="password"], input:not([type]) {
+  background: #101b26; border-color: #22303f; color: var(--ink);
+}
+textarea::placeholder, input::placeholder { color: #64798f; }
+textarea:focus, input:focus { outline: 2px solid rgba(79,209,197,.28); outline-offset: 1px; }
+.verdict-card { border-color: #1f2b39; }
+.verdict-card.needs_work { border-color: #4a3230; }
+.badge.small_fixes { background: #2a2415; color: var(--gold); }
+.badge.needs_work { background: #33201d; color: var(--warm); }
+.cell { background: #16212f; border-color: #22303f; }
+.cell.future { opacity: .4; }
+.tile { background: #14202e; border-color: #1f2b39; }
+.progressbar { background: #1b2836; }
+.row-card { background: #16212f; border-color: #1f2b39; }
+.modrow { background: #101b26; border-color: #22303f; }
+.modrow.on { border-color: var(--accent); background: #0f3038; }
+.tag.free { background: #0f3038; color: var(--accent); }
+.tag.paid { background: #2a2415; color: var(--gold); }
+.seg { background: #101b26; border-color: #22303f; }
+.seg-btn { color: #8ea3ba; }
+.seg-btn.on { background: #1b2836; color: var(--ink); box-shadow: none; }
+.toast { background: #16212f; color: var(--ink); border: 1px solid #22303f; }
+.card.quiet { background: transparent; }
+.daybtn:disabled { opacity: .38; }
+.meter span { background: var(--accent); }
+.hero-num { color: var(--accent); }
+
+/* ---- speaker + speed ---- */
+.spk {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; margin-inline-start: 9px; padding: 0;
+  border: 1px solid #22303f; border-radius: 9px; background: #14202e;
+  color: #9fb6c9; cursor: pointer; vertical-align: middle; flex: 0 0 auto;
+}
+.spk svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.spk.on { color: #06231f; background: var(--accent); border-color: var(--accent); }
+.spk:active { transform: scale(.94); }
+.ttsnote { font-size: 12.5px; color: #8ea3ba; line-height: 1.6; margin: 10px 0 0; }
 </style>
 </head>
 <body>
@@ -1841,6 +1926,8 @@ function render() {
   setChrome(route);
   window.scrollTo(0, 0);
   const cleanup = route.render(view, params);
+  addSpeakers(view);
+  fixAudioVolume(view);
   if (typeof cleanup === 'function') currentCleanup = cleanup;
 }
 
@@ -2076,7 +2163,7 @@ function viewRecord(root) {
     const wrap = root.querySelector('.recwrap');
     if (wrap) wrap.classList.add('compact');
     afterEl.innerHTML = `
-      ${blobUrl ? `<div class="card player"><audio id="audio" controls src="${blobUrl}"></audio></div>` : `<p class="tiny center">ما تسجلش الصوت، غير الكلام اللي سمعت.</p>`}
+      ${blobUrl ? `<div class="card player"><audio id="audio" controls preload="auto" src="${blobUrl}"></audio></div>` : `<p class="tiny center">ما تسجلش الصوت، غير الكلام اللي سمعت.</p>`}
       <div class="field">
         <label class="label" for="tr">شنو سمعت منك</label>
         <textarea id="tr" class="en" dir="ltr" rows="4" placeholder="كتب هنا اللي قلتي">${esc(transcript)}</textarea>
@@ -2090,6 +2177,7 @@ function viewRecord(root) {
         </div>
       </div>`;
 
+    fixAudioVolume(root);
     root.querySelector('#correctBtn').addEventListener('click', () => {
       const text = root.querySelector('#tr').value.trim();
       if (!text) { toast('كتب اللي قلتي، ولا عاود سجل.'); return; }
@@ -2182,6 +2270,101 @@ function viewRecord(root) {
 
 /* --------------------------------- card -------------------------------- */
 
+/* ---------------- النطق: صوت إنجليزي من التيليفون ---------------- */
+const TTS_SEL = '.en.prompt, .en.small, .en.target, .en.corrected, .en.said, .en.natural, .fixline.right .en-inline';
+function ttsSupported() { return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function'; }
+function englishVoices() {
+  if (!ttsSupported()) return [];
+  let vs = [];
+  try { vs = speechSynthesis.getVoices() || []; } catch (e) { vs = []; }
+  return vs.filter((v) => /^en([-_]|$)/i.test(v.lang || ''));
+}
+function pickEnglishVoice() {
+  const en = englishVoices();
+  if (!en.length) return null;
+  const want = [/google uk english female/i, /google us english/i, /^samantha/i, /^aria/i, /google uk english male/i, /^daniel/i, /english/i];
+  for (const w of want) { const m = en.find((v) => w.test(v.name || '')); if (m) return m; }
+  return en[0];
+}
+function whenVoicesReady(cb) {
+  if (!ttsSupported()) { cb(); return; }
+  if (englishVoices().length) { cb(); return; }
+  let done = false;
+  const run = () => { if (done) return; done = true; cb(); };
+  try { speechSynthesis.addEventListener('voiceschanged', run, { once: true }); } catch (e) {}
+  setTimeout(run, 1500);
+}
+if (ttsSupported()) {
+  try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
+  englishVoices();
+}
+let ttsActiveBtn = null;
+function ttsStop() {
+  if (ttsSupported()) { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (ttsActiveBtn) { ttsActiveBtn.classList.remove('on'); ttsActiveBtn = null; }
+}
+function ttsSpeak(text, btn) {
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  if (!ttsSupported()) { toast('هاد التيليفون ما كيدعمش النطق.'); return; }
+  if (ttsActiveBtn === btn) { ttsStop(); return; }
+  ttsStop();
+  const u = new SpeechSynthesisUtterance(clean);
+  const v = pickEnglishVoice();
+  if (v) u.voice = v;
+  u.lang = (v && v.lang) || 'en-US';
+  u.rate = 1;
+  u.pitch = 1;
+  u.onend = () => { if (ttsActiveBtn === btn) { btn.classList.remove('on'); ttsActiveBtn = null; } };
+  u.onerror = () => { if (ttsActiveBtn === btn) { btn.classList.remove('on'); ttsActiveBtn = null; } };
+  ttsActiveBtn = btn;
+  btn.classList.add('on');
+  try { speechSynthesis.speak(u); } catch (e) { btn.classList.remove('on'); ttsActiveBtn = null; toast('ما قدرتش نشغل الصوت.'); }
+}
+const SPK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.2 8.6a5 5 0 0 1 0 6.8"/><path d="M18.9 6a8.6 8.6 0 0 1 0 12"/></svg>';
+function addSpeakers(scope) {
+  const nodes = scope.querySelectorAll(TTS_SEL);
+  if (!nodes.length) return;
+  whenVoicesReady(() => {
+    if (!englishVoices().length) {
+      const card = scope.querySelector('.card');
+      if (card && !card.querySelector('.ttsnote')) {
+        const p = document.createElement('p');
+        p.className = 'ttsnote';
+        p.textContent = 'ما لقيتش صوت إنجليزي فهاد التيليفون، داكشي علاش زر السماع ما بانش. زيد صوت إنجليزي من إعدادات الهاتف (Settings ← Text-to-speech) وعاود فتح التطبيق.';
+        card.appendChild(p);
+      }
+      return;
+    }
+    nodes.forEach((el) => {
+      if (el.dataset.spk === '1') return;
+      const text = (el.textContent || '').trim();
+      if (!text) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'spk';
+      b.setAttribute('aria-label', 'سمع الجملة بالإنجليزية');
+      b.innerHTML = SPK_SVG;
+      b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); ttsSpeak(el.textContent, b); });
+      el.appendChild(b);
+      el.dataset.spk = '1';
+    });
+  });
+}
+function voiceLabel() {
+  const v = pickEnglishVoice();
+  return v ? (v.name + ' · ' + v.lang) : '';
+}
+function voiceInfoHtml() {
+  if (!ttsSupported()) return 'هاد التيليفون ما عندوش نطق (Text-to-speech) فالمتصفح.';
+  const v = pickEnglishVoice();
+  if (v) return 'الصوت اللي غادي يقرا: <span dir="ltr">' + esc(voiceLabel()) + '</span>';
+  return 'ما لقيتش صوت إنجليزي. زيد صوت إنجليزي من إعدادات الهاتف (Settings ← Text-to-speech).';
+}
+function fixAudioVolume(root) {
+  root.querySelectorAll('audio').forEach((a) => { try { a.volume = 1; } catch (e) {} });
+}
+
 function viewCard(root, params) {
   const id = params.get('id');
   const session = S.sessions.find((s) => s.id === id) || S.sessions[S.sessions.length - 1];
@@ -2266,6 +2449,8 @@ function viewCard(root, params) {
     <div id="playerSlot"></div>
   </section>`;
 
+  addSpeakers(root);
+  fixAudioVolume(root);
   root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
   const play = root.querySelector('#playBtn');
   if (play) {
@@ -2274,7 +2459,7 @@ function viewCard(root, params) {
       const b = await getAudio(session.id);
       if (!b) { toast('التسجيل ما بقاش فالجهاز.'); return; }
       const url = URL.createObjectURL(b);
-      slot.innerHTML = `<div class="card player"><audio controls autoplay src="${url}"></audio></div>`;
+      slot.innerHTML = `<div class="card player"><audio controls autoplay preload="auto" src="${url}"></audio></div>`;
     });
   }
 }
@@ -2579,6 +2764,12 @@ function viewSettings(root) {
     </div>
 
     <div class="card">
+      <div class="label">الصوت</div>
+      <p class="plain">الجمل بالإنجليزية كتقرا بصوت التيليفون. بلا مفتاح، بلا إنترنت، وبلا فلوس.</p>
+      <p class="tiny" id="voiceInfo"></p>
+    </div>
+
+    <div class="card">
       <div class="label">البيانات</div>
       <p class="plain">كلشي (التسجيلات، التصحيحات، الغلطات) كيتسجل غير فهاد الجهاز. ما كاين حتى شي سيرفر، حتى شي تتبع.</p>
       <div class="row-btns">
@@ -2597,6 +2788,8 @@ function viewSettings(root) {
   const modelInput = root.querySelector('#model');
   const statusEl = root.querySelector('#status');
   const listEl = root.querySelector('#modelList');
+  const vi = root.querySelector('#voiceInfo');
+  if (vi) { vi.innerHTML = voiceInfoHtml(); whenVoicesReady(() => { vi.innerHTML = voiceInfoHtml(); }); }
 
   function saveKey(v) {
     if (provider === 'gemini') S.settings.geminiKey = v; else S.settings.groqKey = v;
