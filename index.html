@@ -267,6 +267,28 @@ body.no-tabs .view { padding-bottom: 32px; }
 .btn.ghost { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .btn.danger { color: var(--warm); border-color: #e6cabe; }
 
+
+/* day stepper */
+.daynav {
+  display: flex;
+  gap: 8px;
+  padding: 0 2px;
+}
+.daybtn {
+  flex: 1;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 6px;
+  cursor: pointer;
+}
+.daybtn:disabled { opacity: .4; }
+.daybtn.accent { color: var(--accent); border-color: #cfe0d6; background: var(--accent-soft); font-weight: 600; }
+.dayflag { font-size: 12.5px; color: var(--muted); margin: 0; padding: 0 2px; line-height: 1.6; }
+
 /* ============ record ============ */
 .mini-prompt { padding: 4px 2px 0; }
 .recwrap {
@@ -698,6 +720,7 @@ function defaultState() {
   return {
     v: 1,
     createdAt: t,
+    viewDay: t,
     settings: {
       provider: 'gemini',
       geminiKey: '',
@@ -1712,9 +1735,25 @@ function bindExhausted(root) {
   });
 }
 
-function promptToday() {
-  const offset = Math.max(0, daysBetween(S.createdAt, dayKey()));
+function promptFor(day) {
+  const offset = Math.max(0, daysBetween(S.createdAt, day));
   return PROMPTS[offset % PROMPTS.length];
+}
+
+// The day he is practising for. Today by default; he can step back or forward.
+function viewDay() {
+  const t = dayKey();
+  let v = S.viewDay || t;
+  if (v < S.createdAt) v = S.createdAt;
+  const maxAhead = addDays(t, 7);
+  if (v > maxAhead) v = maxAhead;
+  return v;
+}
+
+function setViewDay(day) {
+  S.viewDay = day;
+  persist();
+  render();
 }
 
 function mistakeQueue() {
@@ -1813,18 +1852,32 @@ document.getElementById('backBtn').addEventListener('click', () => {
 
 function viewToday(root) {
   const t = dayKey();
+  const vd = viewDay();
+  const isToday = vd === t;
   const streak = computeStreak(S.days);
-  const todaySessions = S.sessions.filter((s) => s.date === t);
-  const last = todaySessions[todaySessions.length - 1];
+  const daySessions = S.sessions.filter((s) => s.date === vd);
+  const last = daySessions[daySessions.length - 1];
   const queue = mistakeQueue();
-  const p = promptToday();
+  const p = promptFor(vd);
+  const canBack = vd > S.createdAt;
+  const canForward = vd < addDays(t, 7);
 
   root.innerHTML = `
   <section class="screen">
     <div class="dayline">
-      <span class="date">${esc(fmtArabicDate(new Date()))}</span>
+      <span class="date">${esc(fmtArabicDate(keyToDate(vd)))}</span>
       ${streak > 0 ? `<span class="streak">${streakWord(streak)}</span>` : ''}
     </div>
+
+    <div class="daynav">
+      <button class="daybtn" id="prevDay" ${canBack ? '' : 'disabled'}>‹ اللي فات</button>
+      ${!isToday ? `<button class="daybtn accent" id="backToday">رجع لليوم</button>` : ''}
+      <button class="daybtn" id="nextDay" ${canForward ? '' : 'disabled'}>غدا ›</button>
+    </div>
+
+    ${!isToday ? `<p class="dayflag">${vd > t
+      ? 'هاد السؤال ديال غدا. إلا سجلتيه غادي يتحسب فداك النهار.'
+      : 'هاد السؤال ديال نهار فات. تقدر تعاودو دابا.'}</p>` : ''}
 
     ${!hasKey() ? `
     <button class="notice" data-go="settings">
@@ -1833,7 +1886,7 @@ function viewToday(root) {
     </button>` : ''}
 
     <div class="card prompt-card">
-      <div class="label">سؤال اليوم</div>
+      <div class="label">${isToday ? 'سؤال اليوم' : 'السؤال'}</div>
       <p class="en prompt">${esc(p.en)}</p>
       <p class="hint">${p.hint}</p>
     </div>
@@ -1869,6 +1922,12 @@ function viewToday(root) {
       go(name, b.dataset.id ? { id: b.dataset.id } : null);
     });
   });
+  const prev = root.querySelector('#prevDay');
+  if (prev) prev.addEventListener('click', () => setViewDay(addDays(vd, -1)));
+  const next = root.querySelector('#nextDay');
+  if (next) next.addEventListener('click', () => setViewDay(addDays(vd, 1)));
+  const back = root.querySelector('#backToday');
+  if (back) back.addEventListener('click', () => setViewDay(t));
   const start = root.querySelector('#startBtn');
   if (start) start.addEventListener('click', () => go('record'));
 }
@@ -1876,7 +1935,8 @@ function viewToday(root) {
 /* -------------------------------- record ------------------------------- */
 
 function viewRecord(root) {
-  const p = promptToday();
+  const vd = viewDay();
+  const p = promptFor(vd);
   const supported = SpeechRecognizer.supported();
   let recorder = null;
   let recognizer = null;
@@ -2078,7 +2138,7 @@ function viewRecord(root) {
       );
       const correction = res.correction;
       const id = newId();
-      const t = dayKey();
+      const t = vd;
       const session = {
         id, date: t, promptEn: p.en, promptHint: p.hint, transcript,
         correction, hasAudio: !!blob, createdAt: nowIso(),
