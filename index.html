@@ -499,11 +499,53 @@ input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-s
   cursor: pointer;
 }
 .seg-btn.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(27, 24, 21, .1); }
-.status { margin-top: 12px; font-size: 13.5px; line-height: 1.6; }
-.status .ok { color: var(--accent); font-weight: 600; }
+.status { margin-top: 12px; font-size: 13.5px; line-height: 1.6; }.status .ok { color: var(--accent); font-weight: 600; }
 .status .bad { color: var(--warm); }
 .status .muted { color: var(--muted); }
 a { color: var(--accent); }
+
+/* model picker */
+.modellist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+.modrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  background: #fffefb;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 11px;
+  cursor: pointer;
+}
+.modrow .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.modrow.on { border-color: var(--accent); background: var(--accent-soft); }
+.tag {
+  flex: 0 0 auto;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--muted);
+}
+.tag.free { background: var(--accent-soft); color: var(--accent); }
+.tag.paid { background: #f3ecdc; color: #8a6a26; }
 
 /* toast */
 .toast {
@@ -1058,6 +1100,57 @@ class ApiError extends Error {
 }
 
 /* ------------------------------------------------------------------ */
+/* Which Gemini models a free AI Studio key can actually call          */
+/* ------------------------------------------------------------------ */
+
+// Taken from Google's live pricing page (ai.google.dev/gemini-api/docs/pricing),
+// where each model's "Free Tier / Input price" reads "Free of charge" or
+// "Not available". Checked 13 Dec 2026. Text-capable free models, best free
+// allowance first.
+const GEMINI_FREE_ORDER = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3-flash-preview',
+  'gemini-4-hydrogen'
+];
+
+// Explicitly not on the free tier (the same pricing page says "Not available").
+const GEMINI_PAID_ONLY = [
+  'gemini-omni-1.2-flash',
+  'gemini-4-carbon',
+  'gemini-4-neon',
+  'gemini-4-argon',
+  'gemini-nano-banana-3',
+  'gemini-nano-banana-2.1'
+];
+
+// Non-text or metered-by-something-else models: never offered as the correction model.
+const GEMINI_NOT_TEXT = /embedding|aqa|tts|image|veo|imagen|live|transcribe|audio|computer|robotics|genie|decision/i;
+
+function isFreeGeminiModel(id) {
+  if (!id) return false;
+  if (GEMINI_PAID_ONLY.includes(id)) return false;
+  if (GEMINI_NOT_TEXT.test(id)) return false;
+  if (GEMINI_FREE_ORDER.includes(id)) return true;
+  // Unknown ids: flash-lite and plain flash variants are the free families;
+  // anything with pro / omni in the name is not.
+  if (/omni|-pro|pro-/i.test(id)) return false;
+  return /flash-lite|flash-preview/.test(id) || /-flash$/.test(id);
+}
+
+function annotateModels(ids) {
+  return ids.map((id) => ({ id, free: isFreeGeminiModel(id) }));
+}
+
+function freeRank(id) {
+  const i = GEMINI_FREE_ORDER.indexOf(id);
+  return i === -1 ? 99 : i;
+}
+
+/* ------------------------------------------------------------------ */
 /* Prompts                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -1221,14 +1314,14 @@ async function listModels({ provider, key }) {
 }
 
 function rankGemini(names) {
-  const bad = /embedding|aqa|tts|image|veo|imagen|live|audio|computer|robotics|learnlm/i;
+  const bad = /embedding|aqa|tts|image|veo|imagen|live|audio|computer|robotics|genie|decision/i;
   const score = (n) => {
     let s = 0;
     if (bad.test(n)) return -99;
-    if (/flash/i.test(n)) s += 4;
-    if (/pro/i.test(n)) s += 2;
-    if (/lite/i.test(n)) s -= 2;
-    if (/thinking/i.test(n)) s -= 1;
+    if (isFreeGeminiModel(n)) s += 20 - freeRank(n);
+    if (/flash/i.test(n)) s += 2;
+    if (/lite/i.test(n)) s += 1;
+    if (/pro/i.test(n)) s -= 4;
     if (/preview|exp/i.test(n)) s -= 1;
     return s;
   };
@@ -1240,12 +1333,15 @@ function rankGemini(names) {
 }
 
 function rankGroq(ids) {
-  const bad = /whisper|tts|guard|embed|playai|compound|prompt-guard/i;
+  const bad = /whisper|tts|guard|embed|playai|compound|prompt-guard|orpheus/i;
+  // Groq's free tier lists these three chat models at 30 RPM and 1,000 requests/day each.
+  const preferred = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile'];
   const score = (n) => {
     let s = 0;
     if (bad.test(n)) return -99;
+    const p = preferred.indexOf(n);
+    if (p >= 0) s += 30 - p;
     if (/120b|70b|versatile|gpt-oss/i.test(n)) s += 3;
-    if (/llama|qwen|kimi|gpt/i.test(n)) s += 1;
     if (/8b|instant|lite|small|mini/i.test(n)) s -= 2;
     return s;
   };
@@ -1254,6 +1350,22 @@ function rankGroq(ids) {
     .filter((x) => x.s > -50)
     .sort((a, b) => b.s - a.s)
     .map((x) => x.n);
+}
+
+/* Is this failure worth trying the next model for, or is it final? */
+function isQuota(e) {
+  if (!e) return false;
+  if (e.status === 429) return true;
+  const msg = String((e.data && e.data.error && (e.data.error.message || e.data.error.status)) || (e.data && e.data.message) || '');
+  if (/RESOURCE_EXHAUSTED|quota|rate limit|free tier is not available|exceeded your current quota/i.test(msg)) return true;
+  return false;
+}
+
+function isModelGone(e) {
+  if (!e) return false;
+  if (e.status === 404) return true;
+  const msg = String((e.data && e.data.error && e.data.error.message) || '');
+  return /not found|does not exist|not supported for|decommissioned|no longer available/i.test(msg);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1469,7 +1581,7 @@ function friendlyError(e) {
   return 'وقع شي مشكل فالاتصال بالموديل. عاود جرب.';
 }
 
-const api = { PROVIDERS, ApiError, listModels, correct, checkReview, transcribeAudio, friendlyError, normalizeCorrection, extractJson };
+const api = { PROVIDERS, ApiError, listModels, correct, checkReview, transcribeAudio, friendlyError, normalizeCorrection, extractJson, GEMINI_FREE_ORDER, isFreeGeminiModel, annotateModels, isQuota, isModelGone };
 
 /* ===== js/app.js ===== */
 const MAX_REC_MS = 90000;
@@ -1529,6 +1641,76 @@ function providerModel(provider = S.settings.provider) {
 }
 
 function hasKey() { return !!providerKey().trim(); }
+
+/* Which models to try, in order, before giving up. */
+function geminiChain() {
+  const seen = new Set();
+  const out = [];
+  const push = (m) => { if (m && !seen.has(m)) { seen.add(m); out.push(m); } };
+  push(S.settings.geminiModel);
+  const cached = (S.settings.geminiModels || []).filter((m) => m.free).map((m) => m.id);
+  cached.sort((a, b) => {
+    const ia = api.GEMINI_FREE_ORDER.indexOf(a);
+    const ib = api.GEMINI_FREE_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  cached.forEach(push);
+  api.GEMINI_FREE_ORDER.forEach(push);
+  return out.slice(0, 6);
+}
+
+function groqChain() {
+  const seen = new Set();
+  const out = [];
+  const push = (m) => { if (m && !seen.has(m)) { seen.add(m); out.push(m); } };
+  push(S.settings.groqModel);
+  (S.settings.groqModels || []).forEach((m) => push(m.id));
+  ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].forEach(push);
+  return out.slice(0, 4);
+}
+
+// Try every free Gemini model, then the Groq key if one is saved.
+// Only a quota or a missing model moves on to the next one; anything else is real.
+async function withFallback(run) {
+  const tried = [];
+  if (providerKey('gemini').trim()) {
+    for (const m of geminiChain()) {
+      try { const r = await run('gemini', providerKey('gemini'), m); return { ...r, provider: 'gemini', model: m }; }
+      catch (e) { if (api.isQuota(e) || api.isModelGone(e)) { tried.push({ model: m, error: e }); continue; } throw e; }
+    }
+  }
+  const gk = providerKey('groq').trim();
+  if (gk) {
+    for (const m of groqChain()) {
+      try { const r = await run('groq', gk, m); return { ...r, provider: 'groq', model: m }; }
+      catch (e) { if (api.isQuota(e) || api.isModelGone(e)) { tried.push({ model: m, error: e }); continue; } throw e; }
+    }
+  }
+  const err = new Error('exhausted');
+  err.exhausted = true;
+  err.hasGroqKey = !!gk;
+  err.tried = tried;
+  throw err;
+}
+
+function exhaustedCard(hasGroq) {
+  return `<div class="card error">
+    <p>وصلتي للحد المجاني فكل الموديلات اللي جربت. هادشي كيوقع منين كتكثر التسجيلات فنهار واحد.</p>
+    <p class="tiny">${hasGroq ? 'عندك مفتاح Groq مسجل، نقدر ندوز عليه دابا.' : 'Groq مجاني وبلا كارط، وكيعطي 1000 طلب فالنهار. تقدر تزيدو فالإعدادات.'}</p>
+    <button class="btn primary" id="switchGroq">${hasGroq ? 'دوز على Groq' : 'زيد مفتاح Groq'}</button>
+  </div>`;
+}
+
+function bindExhausted(root) {
+  const b = root.querySelector('#switchGroq');
+  if (!b) return;
+  b.addEventListener('click', () => {
+    S.settings.provider = 'groq';
+    persist();
+    toast('دوزنا على Groq. عاود جرب دابا.');
+    go('settings');
+  });
+}
 
 function promptToday() {
   const offset = Math.max(0, daysBetween(S.createdAt, dayKey()));
@@ -1891,16 +2073,19 @@ function viewRecord(root) {
     if (btn) { btn.disabled = true; btn.textContent = 'كنصحح...'; }
     errEl.innerHTML = `<div class="card working"><span class="dot"></span><span class="dot"></span><span class="dot"></span><p>كنصحح الجملة ديالك...</p></div>`;
     try {
-      const correction = await api.correct({
-        provider: S.settings.provider, key: providerKey(), model: providerModel(),
-        prompt: p.en, transcript
-      });
+      const res = await withFallback((provider, key, model) =>
+        api.correct({ provider, key, model, prompt: p.en, transcript }).then((c) => ({ correction: c }))
+      );
+      const correction = res.correction;
       const id = newId();
       const t = dayKey();
       const session = {
         id, date: t, promptEn: p.en, promptHint: p.hint, transcript,
-        correction, hasAudio: !!blob, createdAt: nowIso()
+        correction, hasAudio: !!blob, createdAt: nowIso(),
+        answeredBy: res.model, answeredProvider: res.provider
       };
+      // Remember the model that actually answered, so the next session starts there.
+      if (res.provider === 'gemini') S.settings.geminiModel = res.model; else S.settings.groqModel = res.model;
       S.sessions.push(session);
       S.days[t] = { sessions: ((S.days[t] && S.days[t].sessions) || 0) + 1 };
       const added = addMistakes(correction, id);
@@ -1910,9 +2095,14 @@ function viewRecord(root) {
       errEl.innerHTML = '';
       go('card', { id });
     } catch (e) {
-      errEl.innerHTML = `<div class="card error"><p>${esc(api.friendlyError(e))}</p><button class="btn ghost" id="retry">عاود جرب</button></div>`;
-      const r = root.querySelector('#retry');
-      if (r) r.addEventListener('click', () => { errEl.innerHTML = ''; runCorrection(transcript); });
+      if (e && e.exhausted) {
+        errEl.innerHTML = exhaustedCard(e.hasGroqKey);
+        bindExhausted(root);
+      } else {
+        errEl.innerHTML = `<div class="card error"><p>${esc(api.friendlyError(e))}</p><button class="btn ghost" id="retry">عاود جرب</button></div>`;
+        const r = root.querySelector('#retry');
+        if (r) r.addEventListener('click', () => { errEl.innerHTML = ''; runCorrection(transcript); });
+      }
       const b2 = root.querySelector('#correctBtn');
       if (b2) { b2.disabled = false; b2.textContent = 'صحح ليا'; }
     } finally {
@@ -2003,6 +2193,7 @@ function viewCard(root, params) {
     </div>` : ''}
 
     ${c.praise ? `<p class="praise">${esc(c.praise)}</p>` : ''}
+    ${session.answeredBy ? `<p class="tiny center">جاوب: <span dir="ltr">${esc(session.answeredBy)}</span></p>` : ''}
     ${session.addedMistakes ? `<p class="tiny center">زدت ${session.addedMistakes} ${plural(session.addedMistakes, 'غلطة', 'غلطتين', 'غلطات', 'غلطة')} للليستة اللي غادي تعاودهم.</p>` : ''}
 
     <div class="cta">
@@ -2167,12 +2358,12 @@ function viewMistakes(root, params) {
     let out = local;
     if (hasKey() && items.some((it) => it.transcript)) {
       try {
-        const apiOut = await api.checkReview({
-          provider: S.settings.provider, key: providerKey(), model: providerModel(),
-          items: items.map((it) => ({ target: it.target, transcript: it.transcript || '' }))
-        });
+        const res = await withFallback((provider, key, model) =>
+          api.checkReview({ provider, key, model, items: items.map((it) => ({ target: it.target, transcript: it.transcript || '' })) })
+            .then((results) => ({ results }))
+        );
         out = items.map((it, i) => {
-          const found = apiOut.find((r) => r.i === i);
+          const found = res.results.find((r) => r.i === i);
           return found || local[i];
         });
       } catch (e) {
@@ -2318,8 +2509,9 @@ function viewSettings(root) {
 
       <div class="field">
         <label class="label" for="model">الموديل</label>
-        <input id="model" class="mono" type="text" dir="ltr" list="modelList" autocomplete="off" spellcheck="false" placeholder="دوس على الزر اللي تحت" value="${esc(model)}">
-        <datalist id="modelList"></datalist>
+        <input id="model" class="mono" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="دوس على الزر اللي تحت" value="${esc(model)}">
+        <p class="tiny mb">الموديلات اللي مجانية كيجيو فالأول. دوس على واحد باش تخترو.</p>
+        <div class="modellist" id="modelList"></div>
       </div>
 
       <button class="btn primary" id="testBtn">جرب المفتاح وجيب الموديلات</button>
@@ -2355,6 +2547,27 @@ function viewSettings(root) {
     persist();
   }
 
+  function renderModelList() {
+    const list = provider === 'gemini' ? (S.settings.geminiModels || []) : (S.settings.groqModels || []);
+    if (!list.length) {
+      listEl.innerHTML = `<p class="tiny">باقي ما جبتيش الليستة. دوس على الزر اللي فوق.</p>`;
+      return;
+    }
+    const sel = modelInput.value.trim();
+    const ordered = list.slice().sort((a, b) => (a.free === b.free ? 0 : a.free ? -1 : 1));
+    listEl.innerHTML = ordered.map((m) => `
+      <button type="button" class="modrow ${m.id === sel ? 'on' : ''}" data-model="${esc(m.id)}">
+        <span class="mono" dir="ltr">${esc(m.id)}</span>
+        <span class="tag ${m.free ? 'free' : 'paid'}">${m.free ? 'مجاني' : 'ماشي مجاني'}</span>
+      </button>`).join('');
+    listEl.querySelectorAll('.modrow').forEach((b) => b.addEventListener('click', () => {
+      modelInput.value = b.dataset.model;
+      saveModel(b.dataset.model);
+      renderModelList();
+    }));
+  }
+  renderModelList();
+
   keyInput.addEventListener('input', () => saveKey(keyInput.value.trim()));
   modelInput.addEventListener('input', () => saveModel(modelInput.value.trim()));
 
@@ -2377,12 +2590,17 @@ function viewSettings(root) {
         statusEl.innerHTML = `<span class="bad">المفتاح خدام، ولكن ما لقيتش حتى موديل كيدير التوليد. جرب حساب آخر.</span>`;
         return;
       }
-      listEl.innerHTML = models.slice(0, 40).map((m) => `<option value="${esc(m)}"></option>`).join('');
+      const annotated = provider === 'gemini' ? api.annotateModels(models) : models.map((id) => ({ id, free: true }));
+      if (provider === 'gemini') S.settings.geminiModels = annotated; else S.settings.groqModels = annotated;
+      persist();
+      const firstFree = (annotated.find((m) => m.free) || annotated[0]).id;
       if (!modelInput.value.trim() || !models.includes(modelInput.value.trim())) {
-        modelInput.value = models[0];
-        saveModel(models[0]);
+        modelInput.value = firstFree;
+        saveModel(firstFree);
       }
-      statusEl.innerHTML = `<span class="ok">المفتاح خدام ✓</span> <span class="muted">لقيت ${models.length} موديل. الموديل المختار: <span dir="ltr">${esc(modelInput.value)}</span></span>`;
+      renderModelList();
+      const freeCount = annotated.filter((m) => m.free).length;
+      statusEl.innerHTML = `<span class="ok">المفتاح خدام ✓</span> <span class="muted">لقيت ${models.length} موديل، ${freeCount} منهم مجاني. الموديل المختار: <span dir="ltr">${esc(modelInput.value)}</span></span>`;
     } catch (e) {
       statusEl.innerHTML = `<span class="bad">${esc(api.friendlyError(e))}</span>`;
     }
