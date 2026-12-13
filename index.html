@@ -1835,7 +1835,7 @@ function viewRecord(root) {
       ${blobUrl ? `<div class="card player"><audio id="audio" controls src="${blobUrl}"></audio></div>` : `<p class="tiny center">ما تسجلش الصوت، غير الكلام اللي سمعت.</p>`}
       <div class="field">
         <label class="label" for="tr">شنو سمعت منك</label>
-        <textarea id="tr" class="en" dir="ltr" rows="4" placeholder="Type what you said...">${esc(transcript)}</textarea>
+        <textarea id="tr" class="en" dir="ltr" rows="4" placeholder="كتب هنا اللي قلتي">${esc(transcript)}</textarea>
         <p class="tiny">إلا كان شي كلمة غالطة، صلحها بيدك قبل ما نصححو. هادشي كيعاون التصحيح يبقى دقيق.</p>
       </div>
       <div class="cta">
@@ -2311,12 +2311,12 @@ function viewSettings(root) {
 
       <div class="field">
         <label class="label" for="key">المفتاح ديال ${esc(P.label)}</label>
-        <input id="key" class="mono" dir="ltr" type="password" autocomplete="off" spellcheck="false" placeholder="paste your key here" value="${esc(key)}">
+        <input id="key" class="mono" dir="ltr" type="password" autocomplete="off" spellcheck="false" placeholder="حط المفتاح هنا" value="${esc(key)}">
       </div>
 
       <div class="field">
         <label class="label" for="model">الموديل</label>
-        <input id="model" class="mono" type="text" dir="ltr" list="modelList" autocomplete="off" spellcheck="false" placeholder="press the button below" value="${esc(model)}">
+        <input id="model" class="mono" type="text" dir="ltr" list="modelList" autocomplete="off" spellcheck="false" placeholder="دوس على الزر اللي تحت" value="${esc(model)}">
         <datalist id="modelList"></datalist>
       </div>
 
